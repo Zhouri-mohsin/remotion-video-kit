@@ -1,0 +1,142 @@
+# remotion-video-kit
+
+Four ready-made documentary video styles for [Remotion](https://www.remotion.dev): drop the components into a composition, set a frame and a position, and they animate themselves. They support Arabic (RTL) out of the box, and the sound effects are synthesized by the included scripts, so there is nothing to license.
+
+| Sketch | Midnight |
+|---|---|
+| ![Sketch](docs/sketch-60.jpg) | ![Midnight](docs/midnight-120.jpg) |
+| **Dossier** | **Calligraphy reveal** |
+| ![Dossier](docs/dossier-280.jpg) | ![Calligraphy](docs/calligraphy-170.jpg) |
+
+## Quick start
+
+```bash
+npm install
+npm run dev        # opens Remotion Studio with the four demos
+```
+
+Render a demo:
+
+```bash
+npx remotion render Sketch out/sketch.mp4
+```
+
+Every demo is 1920×1080 at 30 fps. `CalligraphyVertical` is a 1080×1920 version for Shorts and Reels.
+
+## The styles
+
+Every animated component takes an `at` prop: the frame it starts on, counted from its parent `<Sequence>`.
+
+### Sketch (`src/styles/sketch`)
+
+A flat, hand-drawn notebook look: paper grid, hatched fills, people, speech bubbles, a crowd, counters and stamps.
+
+```tsx
+import { Page, Draw, Person } from "./styles/sketch/kit";
+import { In, Say, Crowd, Num } from "./styles/sketch/parts";
+
+<Page caption="فكرة بسيطة" brand="your-channel">
+  <Draw>
+    <In at={6} x={720} y={560}>
+      <Person x={720} y={720} s={1.3} arm={-120} />
+    </In>
+    <Say at={34} x={760} y={290} tx={560} ty={170} text="مرحبا" />
+    <Crowd at={20} x={1340} y={420} count={15} cols={5} />
+  </Draw>
+  <Num at={50} x={1340} y={640} count={73} prefix="%" label="من الناس" />
+</Page>
+```
+
+Tips:
+- `In` scales its children in around `x`,`y`. Give the child the same coordinates.
+- `Num` is HTML, so place it outside `<Draw>` (which is an SVG).
+- `brand` on `Page` is optional; leave it out for no footer.
+
+### Midnight (`src/styles/midnight`)
+
+A night-time explainer look: a city skyline or studio background, a camera that drifts, cartoon characters, money flows, counters, film grain and a vignette.
+
+```tsx
+import { Cam, CityBg, In, Title, Person } from "./styles/midnight/midnight";
+
+<Cam d={150} bg={<CityBg moon />}>
+  <In at={8} kind="rise" style={{ left: 0, right: 0, top: 160, textAlign: "center" }}>
+    <Title size={150}>THE BIG STORY</Title>
+  </In>
+  <In at={50} kind="left" style={{ inset: 0 }}>
+    <Person x={640} feetY={1000} w={260} mood="smug" talking />
+  </In>
+</Cam>
+```
+
+`Person` uses frame coordinates (`x`, `feetY`), so wrap it in `In` with `style={{ inset: 0 }}`.
+`midnight/kit.tsx` adds more props (charts, buildings, coins, jars), and `midnight/arabic.tsx` adds Arabic-first pieces (headings, chat bubbles, phones, scales).
+
+### Dossier (`src/styles/dossier`)
+
+An investigative look: a dark desk, torn paper strips, taped halftone photo prints, a study cutout with a highlighted line, a red counter and stamps.
+
+```tsx
+import { Scene, Print, Strip, Marker, Slam, Study, Counter } from "./styles/dossier/motion";
+
+<Scene d={150}>
+  <Print src="demo/money.jpg" at={4} cx={560} cy={470} w={620} h={420} rotate={-4} />
+  <Strip at={46} cx={960} cy={820} size={96}>
+    الصفقة <Marker at={70}>السرية</Marker>
+  </Strip>
+  <Slam at={100} cx={1420} cy={760} rotate={-10}>CLASSIFIED</Slam>
+  <Counter at={40} to={87} every={1} cx={1380} cy={790} w={420} h={200} size={150} />
+</Scene>
+```
+
+`Print` takes a path inside `public/`, or a full `https:` or `data:` URL.
+
+### Calligraphy reveal (`src/styles/calligraphy`)
+
+A brush-pen "write-on" logo reveal. Each stroke is drawn in order through an SVG mask, then the dot lands and a shine sweeps across. It comes with its own sound.
+
+```tsx
+import { CalligraphyReveal } from "./styles/calligraphy/CalligraphyReveal";
+
+<CalligraphyReveal />               // built-in demo flourish
+<CalligraphyReveal transparent />   // no background, to overlay on video
+<CalligraphyReveal art={myLogo} />  // your own artwork
+```
+
+To reveal your own logo, describe it as an `Art` object (see `strokes.ts`):
+
+```ts
+import { Art, stroke } from "./styles/calligraphy/strokes";
+
+export const myLogo: Art = {
+  src: "logo.png",                    // in public/, or a data: URL
+  size: { w: 800, h: 600 },           // image size in pixels
+  view: { x: 100, y: 150, w: 600, h: 300 }, // area to frame on screen
+  strokes: [
+    stroke([[120, 300], [250, 220], [400, 310]], 40), // points in image pixels, brush width
+    stroke([[420, 200], [520, 330]], 30),
+  ],
+  dot: { x: 560, y: 260, r: 18 },
+  // times: [[12, 40], [42, 70]],      // optional; spread evenly if left out
+};
+```
+
+Trace the strokes in the order a pen would write them. Each stroke's brush width should cover the letter's thickness.
+
+## Sound effects
+
+`src/shared/sfx.tsx` exports `<Sfx name="pop" at={10} />` with thud, pop, whoosh, cash, typewriter, gavel, camera, crash and shred.
+The `.wav` files in `public/sfx` are generated by `scripts/sfx.py` and `scripts/calligraphy_sfx.py` (`npm run sfx`, needs only Python 3). They are original, so use them anywhere.
+
+## Fonts
+
+Fonts load from Google Fonts through `@remotion/google-fonts`, so there is nothing to install.
+
+## Credits
+
+- Demo photos in `public/demo` are from [Pexels](https://www.pexels.com) under the Pexels License. Replace them with your own footage for real videos.
+- Built with [Remotion](https://www.remotion.dev). Remotion has its own license: free for individuals and small teams, while larger companies need a company license. See [remotion.dev/license](https://www.remotion.dev/license).
+
+## License
+
+The code in this repository is MIT licensed. See [LICENSE](LICENSE).
